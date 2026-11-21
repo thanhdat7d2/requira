@@ -1,0 +1,41 @@
+# Build artifacts
+build/
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib
+!external/**/*.lib
+
+# Runtime workspace, local databases, and logs
+data/
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Generated icons (created by scripts/install.py)
+assets/icons/app.ico
+
+# Local/private scratch notes and archives
+doc/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE & Editor files
+.vscode/
+.vs/
+.idea/
+*.suo
+*.user
+*.sln.docstates
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini

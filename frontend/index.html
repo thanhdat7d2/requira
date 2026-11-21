@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Requira | Requirement Management System</title>
+    <link rel="stylesheet" href="vendor/jspreadsheet/jsuites.css">
+    <link rel="stylesheet" href="vendor/jspreadsheet/jspreadsheet.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+
+<body>
+    <div id="app" class="app-shell">
+        <!-- 1. TOP BAR: Project Metadata, Coverage Parity Score & .requira File Actions -->
+        <header class="top-bar">
+            <div class="brand-meta">
+                <div class="meta-fields">
+                    <div class="meta-project-row">
+                        <input id="metaProjectName" class="meta-input project-title-input" type="text"
+                            placeholder="Project Name" title="Click to edit Project Name" />
+
+                    </div>
+                    <div class="meta-sub-row">
+                        <span class="meta-label">Author:</span>
+                        <input id="metaAuthor" class="meta-input author-input" type="text" placeholder="Author"
+                            title="Click to edit Author" />
+                        <span class="meta-sep">•</span>
+                        <span class="meta-label">Created:</span>
+                        <input id="metaCreatedDate" class="meta-input created-input" type="text"
+                            placeholder="YYYY-MM-DD HH:MM:SS" title="Created Datetime" />
+                        <span class="file-badge" id="currentFileBadge" title="Current .requira archive path">Unsaved
+                            Workspace</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" class="search-input"
+                    placeholder="Search requirements by title..." />
+                <button class="search-clear hidden" id="btnClearSearch" title="Clear search">×</button>
+            </div>
+
+            <!-- Coverage / Parity Score -->
+            <div class="coverage-card" id="coverageCard"
+                title="Parity Score = Completed Requirements / All Active Requirements (excluding Reference & Obsoleted)">
+                <div class="coverage-header">
+                    <span class="coverage-title">Parity Coverage</span>
+                    <span class="coverage-value" id="coveragePercent">0%</span>
+                </div>
+                <div class="coverage-bar-track" style="display: none;">
+                    <div class=" coverage-bar-fill" id="coverageBarFill" style="width: 0%;"></div>
+                </div>
+                <div class="coverage-sub" id="coverageDetails">0 / 0 completed</div>
+            </div>
+
+            <!-- File Actions (.requira) -->
+            <div class="file-actions">
+                <button class="btn btn-ghost" id="btnNewProject" title="Create a new empty project">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="12" y1="18" x2="12" y2="12" />
+                        <line x1="9" y1="15" x2="15" y2="15" />
+                    </svg>
+                    New
+                </button>
+                <button class="btn btn-ghost" id="btnOpenProject" title="Load project from a .requira archive">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Open
+                </button>
+                <button class="btn btn-ghost" id="btnSaveProject" title="Save project to .requira zip archive">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                        <polyline points="17 21 17 13 7 13 7 21" />
+                        <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    <span id="saveBtnLabel">Save</span>
+                </button>
+                <button class="btn btn-ghost" id="btnSaveAsProject" title="Save project as a new .requira file">
+                    Save As...
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. PRODUCT SELECTION TABS + SEARCH BAR ON THE RIGHT -->
+        <section class="product-version-bar">
+
+            <div class="product-tabs-wrap">
+                <div class="product-tabs" id="productTabs"></div>
+                <div class="product-actions">
+                    <button class="btn btn-sm btn-ghost" id="btnAddProduct"
+                        title="Add Product (from empty or copy from existing product)">+ Product</button>
+                    <span class="action-count-label" id="productCountLabel">0 products</span>
+                </div>
+            </div>
+
+            <div class="version-tabs-wrap">
+
+                <div class="version-scroll-area" id="versionScrollArea">
+                    <div class="version-squares" id="versionTabs"></div>
+                    <div class="version-actions">
+                        <button class="btn btn-sm btn-ghost" id="btnAddVersion"
+                            title="Add Version (clones from latest version of product on disk)">+ Add Version</button>
+                        <span class="action-count-label" id="versionCountLabel">0 versions</span>
+                    </div>
+                </div>
+
+                <!-- Version Diff Controls -->
+                <div class="diff-controls">
+                    <button class="btn btn-sm btn-ghost" id="btnToggleDiff"
+                        title="Compare two versions of the same product">
+                        Diff
+                    </button>
+                    <div id="diffSelectorBar" class="diff-selector-bar hidden">
+                        <span class="diff-label">Base:</span>
+                        <select id="diffBaseSelect" class="form-select-sm"></select>
+                        <span class="diff-arrow">→</span>
+                        <span class="diff-label">Target:</span>
+                        <select id="diffTargetSelect" class="form-select-sm"></select>
+                        <div class="diff-legend">
+                            <span class="legend-dot diff-added-dot">Added</span>
+                            <span class="legend-dot diff-deleted-dot">Deleted</span>
+                            <span class="legend-dot diff-changed-dot">Changed</span>
+                        </div>
+                        <button class="btn btn-xs btn-ghost" id="btnExitDiff">Exit Diff</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 4. MAIN VIEW: Left Requirement Tree (55%) | Right Selected Requirement Content (45%) -->
+        <main class="main-split">
+            <!-- LEFT PANE: 55% WIDTH -->
+            <section class="left-tree-pane">
+                <div class="pane-toolbar">
+                    <div class="toolbar-group">
+                        <button class="btn btn-xs btn-ghost" id="btnAddRootReq" title="Add root requirement">+ Add
+                        </button>
+                        <button class="btn btn-xs btn-ghost" id="btnAddChildReq"
+                            title="Add child under focused requirement">+ Child</button>
+                        <button class="btn btn-xs btn-ghost" id="btnCloneFromOtherProd"
+                            title="Add requirement by cloning from another product and creating an equivalent link">
+                            + Add From Concept </button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn btn-xs btn-ghost" id="btnMoveUp"
+                            title="Move Up (rearrange within same parent)">↑</button>
+                        <button class="btn btn-xs btn-ghost" id="btnMoveDown"
+                            title="Move Down (rearrange within same parent)">↓</button>
+                        <button class="btn btn-xs btn-ghost" id="btnOutdent"
+                            title="Outdent (shift left to parent's level)">←</button>
+                        <button class="btn btn-xs btn-ghost" id="btnIndent"
+                            title="Indent (shift right under previous sibling)">→</button>
+                        <button class="btn btn-xs btn-ghost" id="btnChangeParent"
+                            title="Change parent of selected requirement">Reparent</button>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn btn-xs btn-ghost" id="btnCopyReq"
+                            title="Copy requirement (Ctrl+C)">Copy</button>
+                        <button class="btn btn-xs btn-ghost" id="btnCutReq"
+                            title="Cut requirement (Ctrl+X)">Cut</button>
+                        <button class="btn btn-xs btn-ghost" id="btnPasteReq"
+                            title="Paste requirement under selected or at root (Ctrl+V)" disabled>Paste</button>
+                        <button class="btn btn-xs btn-ghost" id="btnDeleteReq"
+                            title="Delete selected requirement">Delete</button>
+                    </div>
+
+
+                    <div class="toolbar-group">
+                        <button class="btn-eq-table" id="btnOpenEqTable" title="Open Equivalent Link Table">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                            </svg>
+                            <span>Concepts</span>
+                            <span class="eq-count-badge" id="eqTotalCountBadge">0</span>
+                        </button>
+                        <button class="btn btn-ghost" id="btnToggleProductVersionBar" title="Hide Product & Version bar"
+                            aria-expanded="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2">
+                                <polyline points="18 15 12 9 6 15"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Clipboard / Status Banner -->
+                <div id="clipboardBanner" class="clipboard-banner hidden">
+                    <span id="clipboardBannerText"></span>
+                    <div class="clipboard-banner-actions">
+                        <button class="btn btn-xs btn-primary" id="btnPasteAtRoot">Paste at Root</button>
+                        <button class="btn btn-xs btn-ghost" id="btnClearClipboard">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Tree Container -->
+                <div id="treeContainer" class="tree-container" tabindex="0"></div>
+            </section>
+
+            <!-- RIGHT PANE: 45% WIDTH -->
+            <section class="right-content-pane" id="rightContentPane">
+                <div id="emptyEditorState" class="empty-editor-state">
+                    <h3>No Requirement Focused</h3>
+                </div>
+
+                <div id="requirementEditor" class="requirement-editor hidden">
+                    <!-- Word-like Unified Toolbar & Header -->
+                    <div class="editor-header">
+                        <div class="word-toolbar" id="wordToolbar">
+                            <!-- Font & Heading Group -->
+                            <div class="wt-group">
+                                <select id="wtBlockFormat" class="wt-select wt-select-block" title="Paragraph Format">
+                                    <option value="P">Normal</option>
+                                    <option value="H1">Heading 1</option>
+                                    <option value="H2">Heading 2</option>
+                                    <option value="H3">Heading 3</option>
+                                    <option value="BLOCKQUOTE">Quote</option>
+                                </select>
+                                <select id="wtFontName" class="wt-select wt-select-font" title="Font Family">
+                                    <option value="Inter, Segoe UI, sans-serif">Inter</option>
+                                    <option value="Calibri, Segoe UI, sans-serif">Calibri</option>
+                                    <option value="Arial, Helvetica, sans-serif">Arial</option>
+                                    <option value="Times New Roman, Times, serif">Times New Roman</option>
+                                    <option value="Georgia, serif">Georgia</option>
+                                    <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                                    <option value="Cascadia Code, Consolas, monospace">Monospace</option>
+                                </select>
+                                <select id="wtFontSize" class="wt-select wt-select-size" title="Font Size">
+                                    <option value="11px">11</option>
+                                    <option value="12px">12</option>
+                                    <option value="14px" selected>14</option>
+                                    <option value="16px">16</option>
+                                    <option value="18px">18</option>
+                                    <option value="20px">20</option>
+                                    <option value="24px">24</option>
+                                    <option value="28px">28</option>
+                                    <option value="32px">32</option>
+                                    <option value="36px">36</option>
+                                </select>
+                            </div>
+
+                            <div class="wt-sep"></div>
+
+                            <!-- Inline Text Style Group -->
+                            <div class="wt-group">
+                                <button type="button" class="wt-btn" data-cmd="bold"
+                                    title="Bold (Ctrl+B)"><b>B</b></button>
+                                <button type="button" class="wt-btn" data-cmd="italic"
+                                    title="Italic (Ctrl+I)"><i>I</i></button>
+                                <button type="button" class="wt-btn" data-cmd="underline"
+                                    title="Underline (Ctrl+U)"><u>U</u></button>
+                                <button type="button" class="wt-btn" data-cmd="strikeThrough"
+                                    title="Strikethrough"><s>S</s></button>
+
+                                <!-- Text Color Split Button -->
+                                <div class="wt-color-split" id="wtForeColorGroup">
+                                    <button type="button" class="wt-color-apply" id="wtForeColorApply"
+                                        title="Apply Text Color">
+                                        <span class="wt-color-icon">A</span>
+                                        <span class="wt-color-bar" id="wtForeColorBar"
+                                            style="background:#f8fafc;"></span>
+                                    </button>
+                                    <button type="button" class="wt-color-arrow" id="wtForeColorDrop"
+                                        title="Choose Text Color">▾</button>
+                                    <input type="color" class="wt-color-native" id="wtForeColor" value="#f8fafc"
+                                        tabindex="-1" />
+                                    <div class="wt-color-popover hidden" id="wtForeColorMenu"></div>
+                                </div>
+
+                                <!-- Highlight Color Split Button -->
+                                <div class="wt-color-split" id="wtHiliteColorGroup">
+                                    <button type="button" class="wt-color-apply" id="wtHiliteColorApply"
+                                        title="Apply Highlight Color">
+                                        <span class="wt-color-icon" style="font-size:11px;">🖍</span>
+                                        <span class="wt-color-bar" id="wtHiliteColorBar"
+                                            style="background:#eab308;"></span>
+                                    </button>
+                                    <button type="button" class="wt-color-arrow" id="wtHiliteColorDrop"
+                                        title="Choose Highlight Color">▾</button>
+                                    <input type="color" class="wt-color-native" id="wtHiliteColor" value="#eab308"
+                                        tabindex="-1" />
+                                    <div class="wt-color-popover hidden" id="wtHiliteColorMenu"></div>
+                                </div>
+                                <button type="button" class="wt-btn" id="wtClearFormat"
+                                    title="Clear Formatting">Tx</button>
+                            </div>
+
+                            <div class="wt-sep"></div>
+
+                            <!-- Alignment & Lists Group -->
+                            <div class="wt-group">
+                                <button type="button" class="wt-btn" data-cmd="justifyLeft" title="Align Left">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <line x1="17" y1="10" x2="3" y2="10" />
+                                        <line x1="21" y1="6" x2="3" y2="6" />
+                                        <line x1="21" y1="14" x2="3" y2="14" />
+                                        <line x1="17" y1="18" x2="3" y2="18" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="wt-btn" data-cmd="justifyCenter" title="Align Center">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <line x1="18" y1="10" x2="6" y2="10" />
+                                        <line x1="21" y1="6" x2="3" y2="6" />
+                                        <line x1="21" y1="14" x2="3" y2="14" />
+                                        <line x1="18" y1="18" x2="6" y2="18" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="wt-btn" data-cmd="justifyRight" title="Align Right">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <line x1="21" y1="10" x2="7" y2="10" />
+                                        <line x1="21" y1="6" x2="3" y2="6" />
+                                        <line x1="21" y1="14" x2="3" y2="14" />
+                                        <line x1="21" y1="18" x2="7" y2="18" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="wt-btn" data-cmd="insertUnorderedList"
+                                    title="Bullet List">•≡</button>
+                                <button type="button" class="wt-btn" data-cmd="insertOrderedList"
+                                    title="Numbered List">1≡</button>
+                            </div>
+
+                            <div class="wt-sep"></div>
+
+                            <!-- Insert Rich Objects Group -->
+                            <div class="wt-group">
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="image"
+                                    title="Insert Image / GIF (or paste with Ctrl+V)">Image</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="audio"
+                                    title="Insert Audio File">Audio</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="video"
+                                    title="Insert Video File">Video</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="code"
+                                    title="Insert Code Block">Code</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="math-inline"
+                                    title="Inline Math (Select text or click to type LaTeX inline, Ctrl+M)">Inline
+                                    Math</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="math"
+                                    title="Insert Display Math Block">Math Block</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="table"
+                                    title="Insert Spreadsheet Table (with formulas, formatting, Excel-like grid)">Table</button>
+                                <button type="button" class="wt-btn wt-insert-btn" data-insert="file"
+                                    title="Attach File">File</button>
+                            </div>
+
+                            <div class="wt-sep"></div>
+
+                            <!-- Concept Link Selector -->
+                            <div class="wt-group wt-concept-group">
+                                <select id="reqEqLinkSelect" class="form-select-sm wt-concept-select"></select>
+                                <button class="btn btn-xs btn-ghost" id="btnQuickNewConcept"
+                                    title="Create new Equivalent Link concept for this requirement">+ Concept</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diff Viewer Banner (shown when in Version Diff mode) -->
+                    <div id="diffContentComparison" class="diff-content-comparison hidden"></div>
+
+                    <!-- Seamless Word-like Document Surface -->
+                    <div class="document-body" id="documentBody">
+                        <div id="docEditorCanvas" class="doc-editor-canvas" contenteditable="true" spellcheck="true"
+                            data-placeholder="Start typing your requirement document here... Paste images with Ctrl+V, format text, or insert media and code anywhere.">
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Context Menu for Requirement Tree -->
+        <div id="treeContextMenu" class="context-menu hidden"></div>
+
+        <!-- Modal Backdrop & Container -->
+        <div id="modalBackdrop" class="modal-backdrop hidden">
+            <div class="modal-card" id="modalCard">
+                <div class="modal-header">
+                    <h3 id="modalTitle">Modal</h3>
+                    <button class="modal-close" id="modalCloseBtn">×</button>
+                </div>
+                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer" id="modalFooter"></div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <script src="vendor/jspreadsheet/jsuites.js"></script>
+    <script src="vendor/jspreadsheet/jspreadsheet.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
